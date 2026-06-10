@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Personal Finance</p>
+        <h1>Money dashboard</h1>
+      </div>
+      <div class="period">{{ report.month }}/{{ report.year }}</div>
+    </header>
+
+    <main>
+      <section class="metrics">
+        <article>
+          <span>Income</span>
+          <strong>${{ "%.2f"|format(report.income) }}</strong>
+        </article>
+        <article>
+          <span>Expenses</span>
+          <strong>${{ "%.2f"|format(report.expenses) }}</strong>
+        </article>
+        <article>
+          <span>Net</span>
+          <strong>${{ "%.2f"|format(report.net) }}</strong>
+        </article>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <h2>Add Transaction</h2>
+          <form method="post" action="{{ url_for('create_transaction_form') }}">
+            <label>Account
+              <select name="account_id" required>
+                {% for account in accounts %}
+                  <option value="{{ account.id }}">{{ account.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Category
+              <select name="category_id" required>
+                {% for category in categories %}
+                  <option value="{{ category.id }}" data-type="{{ category.type }}">{{ category.name }} ({{ category.type }})</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Type
+              <select name="type" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </label>
+            <label>Amount
+              <input name="amount" type="number" min="0.01" step="0.01" required>
+            </label>
+            <label>Date
+              <input name="transaction_date" type="date" value="{{ today.isoformat() }}" required>
+            </label>
+            <label>Description
+              <input name="description" type="text" maxlength="255">
+            </label>
+            <button type="submit">Save Transaction</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Budget Usage</h2>
+          <div class="stack">
+            {% for item in report.budget_usage %}
+              <div class="budget-row">
+                <div>
+                  <strong>{{ item.category }}</strong>
+                  <span>${{ "%.2f"|format(item.spent) }} of ${{ "%.2f"|format(item.budget) }}</span>
+                </div>
+                <div class="bar"><i style="width: {{ [item.used_percent, 100]|min }}%"></i></div>
+              </div>
+            {% else %}
+              <p class="empty">No budgets for this month.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <h2>Recent Transactions</h2>
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr>
+            </thead>
+            <tbody>
+              {% for transaction in transactions %}
+                <tr>
+                  <td>{{ transaction.transaction_date }}</td>
+                  <td>{{ transaction.category.name }}</td>
+                  <td>{{ transaction.description }}</td>
+                  <td class="{{ transaction.type }}">${{ "%.2f"|format(transaction.amount) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>Category Spending</h2>
+          <div class="stack">
+            {% for item in report.category_spending %}
+              <div class="line-item">
+                <span>{{ item.category }}</span>
+                <strong>${{ "%.2f"|format(item.amount) }}</strong>
+              </div>
+            {% else %}
+              <p class="empty">No expenses recorded this month.</p>
+            {% endfor %}
+          </div>
+
+          <h2 class="with-space">Account Balances</h2>
+          <div class="stack">
+            {% for item in report.account_balances %}
+              <div class="line-item">
+                <span>{{ item.name }}</span>
+                <strong>${{ "%.2f"|format(item.balance) }}</strong>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
